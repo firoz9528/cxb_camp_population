@@ -58,13 +58,6 @@
     // Camp area can be shown in acres or square kilometers.
     // Change to "acres" if your audience thinks in acres instead.
     areaUnit: "sqkm", // "sqkm" | "acres"
-    // The Rohingya camp hierarchy is Camp -> Block -> Sub-block (Majhi).
-    // Our current data files only map one level below "Camp" (which we
-    // still call "block_ssid" / "block" in the population CSV), so we
-    // display it as "Sub Blocks" here and leave "Blocks" blank ("—").
-    // If a real Block-level boundary/count becomes available later, set
-    // this to a number (or a function) and it will show automatically.
-    blocksCount: null,
 
     // ---- Introduction panel (left sidebar, bottom) ----
     introduction: {
@@ -74,14 +67,13 @@
         refugee camps, built from the camp/block boundary files joined to the
         latest UNHCR population factsheet.</p>
         <p>Use <b>Select location</b> to focus on a single camp or block. The map,
-        charts, KPI panel, and register table all update together.</p>
+        charts, KPI panel, and population table all update together.</p>
       `,
       notesTitle: "Notes",
       notes: [
         "Boundaries source: <span class='stat-hl'>rohingya_camp_boundary.json</span> (camp outline) and <span class='stat-hl'>rohingya_block_boundary.json</span> (block polygons).",
         "Population source: <span class='stat-hl'>unhcr_population_data.csv</span>, 30 June 2026 snapshot.",
         "A small number of block/cluster records have no mapped boundary — included in KPIs, charts, and the register, excluded from the map.",
-        "Camp area and centroid are read from the camp boundary file; perimeter and density are calculated client-side.",
       ],
     },
 
@@ -125,20 +117,9 @@
     }
     target.innerHTML = html;
   }
-  document.getElementById("modalTitle").textContent = CONFIG.introduction.title;
+  document.getElementById("readmeTitle").textContent = CONFIG.introduction.title;
   renderReadme(document.getElementById("readmeBody"), CONFIG.introduction, false);
-  renderReadme(document.getElementById("readme2Body"), CONFIG.about, true);
-
-  // ---- Help button: opens a modal containing what used to be the
-  // "Introduction" sidebar panel. Closes via the × button, clicking the
-  // dark backdrop, or pressing Escape.
-  const helpModal = document.getElementById("helpModal");
-  function openHelp() { helpModal.classList.add("open"); }
-  function closeHelp() { helpModal.classList.remove("open"); }
-  document.getElementById("helpBtn").addEventListener("click", openHelp);
-  document.getElementById("modalCloseBtn").addEventListener("click", closeHelp);
-  helpModal.addEventListener("click", (e) => { if (e.target === helpModal) closeHelp(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeHelp(); });
+  //renderReadme(document.getElementById("readme2Body"), CONFIG.about, true);
 
   /* =================================================================
      DATA LOADING — everything below is fetched live from the three
@@ -431,12 +412,76 @@
     return { totals, ageTotals };
   }
 
-  function quantileBreaks(values, n) {
-    const sorted = values.filter((v) => v > 0).slice().sort((a, b) => a - b);
-    if (!sorted.length) return [];
-    const breaks = [];
-    for (let i = 1; i < n; i++) breaks.push(sorted[Math.floor((i / n) * (sorted.length - 1))]);
-    return breaks;
+  // ---- map choropleth classification: "natural breaks" (Jenks), not
+  // quantiles. Jenks groups values so that similar values fall in the
+  // same class and the gaps *between* classes are as large as possible —
+  // the standard "natural breaks" method used in GIS tools. The raw
+  // break values are then rounded to clean round numbers so the legend
+  // reads e.g. "3,500" instead of "3,481.7".
+  function jenksBreaks(values, numClasses) {
+    const data = values.filter((v) => v > 0).slice().sort((a, b) => a - b);
+    const n = data.length;
+    if (n <= numClasses) return data.slice(0, -1);
+
+    // standard Jenks dynamic-programming implementation
+    const lowerClassLimits = Array.from({ length: n + 1 }, () => new Array(numClasses + 1).fill(0));
+    const varianceCombinations = Array.from({ length: n + 1 }, () => new Array(numClasses + 1).fill(Infinity));
+    for (let i = 1; i <= numClasses; i++) {
+      lowerClassLimits[1][i] = 1;
+      varianceCombinations[1][i] = 0;
+    }
+    for (let l = 2; l <= n; l++) {
+      let sum = 0, sumSquares = 0, w = 0, variance = 0;
+      for (let m = 1; m <= l; m++) {
+        const lowerClassLimit = l - m + 1;
+        const val = data[lowerClassLimit - 1];
+        sum += val; sumSquares += val * val; w += 1;
+        variance = sumSquares - (sum * sum) / w;
+        const i4 = lowerClassLimit - 1;
+        if (i4 !== 0) {
+          for (let j = 2; j <= numClasses; j++) {
+            if (varianceCombinations[l][j] >= variance + varianceCombinations[i4][j - 1]) {
+              lowerClassLimits[l][j] = lowerClassLimit;
+              varianceCombinations[l][j] = variance + varianceCombinations[i4][j - 1];
+            }
+          }
+        }
+      }
+      lowerClassLimits[l][1] = 1;
+      varianceCombinations[l][1] = variance;
+    }
+
+    const breaks = new Array(numClasses + 1);
+    breaks[numClasses] = data[n - 1];
+    breaks[0] = data[0];
+    let k = n;
+    for (let j = numClasses; j >= 2; j--) {
+      const idx = lowerClassLimits[k][j] - 2;
+      breaks[j - 1] = data[idx];
+      k = lowerClassLimits[k][j] - 1;
+    }
+    return breaks.slice(1, numClasses); // interior break points only
+  }
+
+  // round a break value to a "nice" number so the legend is easy to read
+  function roundNiceBreak(v) {
+    let step;
+    if (v < 200) step = 10;
+    else if (v < 1000) step = 50;
+    else if (v < 5000) step = 100;
+    else if (v < 20000) step = 500;
+    else step = 1000;
+    return Math.round(v / step) * step;
+  }
+  function naturalBreaksRounded(values, numClasses) {
+    const raw = jenksBreaks(values, numClasses);
+    // round, then de-duplicate / re-sort in case rounding collapses two
+    // breaks onto the same number
+    const rounded = raw.map(roundNiceBreak);
+    for (let i = 1; i < rounded.length; i++) {
+      if (rounded[i] <= rounded[i - 1]) rounded[i] = rounded[i - 1] + roundNiceBreak(rounded[i - 1]) / 10 || rounded[i - 1] + 1;
+    }
+    return rounded;
   }
   function colorFor(value, breaks) {
     if (value === null || value === undefined) return "#DDD6C2";
@@ -504,17 +549,11 @@
     const areaValue = acresToConfiguredUnit(site.area_acres);
     const areaText = areaValue !== null ? areaValue.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "—";
 
-    // "Blocks" (the administrative level above what our files call
-    // "block_ssid") isn't available in the current source data, so it
-    // always shows as "—" unless you set CONFIG.blocksCount.
-    const blocksText = CONFIG.blocksCount ?? "—";
-
     document.getElementById("siteInfoBody").innerHTML = `
       <table>
         <tr><td class="k">Upazilla</td><td class="v">${site.upazila || "—"}</td></tr>
         <tr><td class="k">${areaUnitLabel()}</td><td class="v">${areaText}</td></tr>
-        <tr><td class="k">Blocks</td><td class="v ${CONFIG.blocksCount ? "" : "na"}">${blocksText}</td></tr>
-        <tr><td class="k">Sub blocks</td><td class="v">${fmt(site.n_blocks)}</td></tr>
+        <tr><td class="k">Blocks</td><td class="v">${fmt(site.n_blocks)}</td></tr>
         <tr><td class="k">Density (sq.m / person)</td><td class="v">${site.density_sqm_per_person ?? "—"}</td></tr>
         <tr><td class="k">Latitude (centroid)</td><td class="v">${site.centroid_lat ?? "—"}</td></tr>
         <tr><td class="k">Longitude (centroid)</td><td class="v">${site.centroid_lon ?? "—"}</td></tr>
@@ -528,10 +567,21 @@
   const geoBySsid = {};
   GEO.features.forEach((f) => (geoBySsid[f.properties.block_ssid] = f));
 
-  const map = L.map("map", { scrollWheelZoom: true, zoomControl: true }).setView([21.05, 92.18], 12);
+  const map = L.map("map", { scrollWheelZoom: true, zoomControl: true });
   L.tileLayer("https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png", {
     attribution: "&copy; OpenStreetMap &copy; CARTO", maxZoom: 18,
   }).addTo(map);
+
+  // default view = the extent of the camp boundary layer (rather than a
+  // hardcoded center/zoom), so the map always opens framed around the
+  // actual camps regardless of where the data covers.
+  function fitToCampExtent() {
+    if (CAMP_OUTLINE_GEO && CAMP_OUTLINE_GEO.features.length) {
+      map.fitBounds(L.geoJSON(CAMP_OUTLINE_GEO).getBounds(), { padding: [16, 16] });
+    } else {
+      map.setView([21.05, 92.18], 12);
+    }
+  }
 
   let geoLayer = null;
   let labelLayerGroup = L.layerGroup().addTo(map);
@@ -667,8 +717,10 @@
     data: {
       labels: AGE_LABELS,
       datasets: [
-        { label: "Male", data: [], backgroundColor: COLOR.teal, borderRadius: 2, barPercentage: 0.85 },
-        { label: "Female", data: [], backgroundColor: COLOR.brick, borderRadius: 2, barPercentage: 0.85 },
+        // wider bars (barPercentage/categoryPercentage close to 1) so each
+        // age band reads as a solid block rather than a thin sliver
+        { label: "Male", data: [], backgroundColor: COLOR.teal, borderRadius: 2, barPercentage: 0.98, categoryPercentage: 0.95 },
+        { label: "Female", data: [], backgroundColor: COLOR.brick, borderRadius: 2, barPercentage: 0.98, categoryPercentage: 0.95 },
       ],
     },
     options: {
@@ -686,31 +738,14 @@
     },
   });
 
-  const genderChart = new Chart(document.getElementById("genderChart").getContext("2d"), {
-    type: "doughnut",
-    data: { labels: ["Female", "Male"], datasets: [{ data: [0, 0], backgroundColor: [COLOR.brick, COLOR.teal], borderColor: COLOR.panel, borderWidth: 2 }] },
-    options: {
-      responsive: true, maintainAspectRatio: false, cutout: "62%",
-      plugins: {
-        legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 11 } } },
-        tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${fmt(ctx.raw)}` } },
-      },
-    },
-  });
-
   function renderCharts() {
     const rows = filteredRows();
-    const { totals, ageTotals } = aggregate(rows);
+    const { ageTotals } = aggregate(rows);
 
     // back-to-back population pyramid: male negative (left), female positive (right)
     pyramidChart.data.datasets[0].data = AGE_LABELS.map((l) => -ageTotals[l].m);
     pyramidChart.data.datasets[1].data = AGE_LABELS.map((l) => ageTotals[l].f);
     pyramidChart.update();
-
-    genderChart.data.datasets[0].data = [totals.female, totals.male];
-    genderChart.update();
-
-    document.getElementById("genderHint").textContent = state.camp || "all camps";
   }
 
   /* ---------------------------------------------------------------
@@ -786,12 +821,6 @@
     });
 
     const template = isCampMode() ? CAMP_GRID_TEMPLATE : BLOCK_GRID_TEMPLATE;
-    // split into two halves (first half fills column 1 top-to-bottom, the
-    // rest goes in column 2) — done here in JS rather than with CSS
-    // `column-count`, which silently overflows sideways off-screen when
-    // there's more content than the panel's fixed height allows.
-    const half = Math.ceil(rows.length / 2);
-    const columns = [rows.slice(0, half), rows.slice(half)];
 
     function rowHtml(r) {
       if (isCampMode()) {
@@ -817,9 +846,7 @@
         </div>`;
     }
 
-    registerColumns.innerHTML = columns
-      .map((colRows) => `<div class="register-col">${colRows.map(rowHtml).join("")}</div>`)
-      .join("");
+    registerColumns.innerHTML = rows.map(rowHtml).join("");
 
     if (isCampMode()) {
       registerColumns.querySelectorAll(".register-row").forEach((el) => el.addEventListener("click", () => selectCamp(el.dataset.camp)));
@@ -852,7 +879,7 @@
   }
 
   function zoomToCamp(campName) {
-    if (!campName) { map.setView([21.05, 92.18], 12); return; }
+    if (!campName) { fitToCampExtent(); return; }
     const feats = GEO.features.filter((f) => f.properties.campname === campName);
     if (!feats.length) return;
     const layer = L.geoJSON({ type: "FeatureCollection", features: feats });
@@ -907,7 +934,7 @@
     state.camp = ""; state.block = ""; state.activeSsid = null;
     campSelect.value = ""; populateBlockSelect();
     onFilterChange();
-    map.setView([21.05, 92.18], 12);
+    fitToCampExtent();
   });
 
   function onFilterChange() {
@@ -925,9 +952,10 @@
   --------------------------------------------------------------- */
   function init() {
     const allValues = GEO.features.map((f) => metricValue(f.properties)).filter((v) => v !== undefined);
-    breaks = quantileBreaks(allValues, RAMP.length);
+    breaks = naturalBreaksRounded(allValues, RAMP.length);
 
     buildGeoLayer();
+    fitToCampExtent();
     renderLegend();
     populateBlockSelect();
     onFilterChange();
