@@ -16,80 +16,97 @@
    updates everywhere. The values below are just the starting defaults.
 ===================================================================== */
 :root{
-  --paper:        #EFE9DA;  /* page background */
-  --panel:        #FAF7EF;  /* card / panel background */
-  --panel-2:      #F3EEE0;  /* panel header strip background */
-  --ink:          #232C39;  /* main text color */
+  --paper:        #FFFFFF;  /* page background */
+  --panel:        #FFFFFF;  /* card / panel background */
+  --panel-2:      #F5F5F6;  /* panel header strip background */
+  --ink:          #1C1F24;  /* main text color */
   --ink-soft:     #5B6472;  /* secondary / muted text */
-  --hairline:     #CDC3A9;  /* panel borders */
-  --hairline-2:   #DAD2B8;  /* lighter dividers */
+  --hairline:     #E1E2E5;  /* panel borders */
+  --hairline-2:   #ECEDEF;  /* lighter dividers */
   --teal:         #2F6F63;  /* primary accent (male / positive) */
-  --teal-deep:    #1F4D44;  /* darker accent, used for header chips */
+  --teal-deep:    #1F4D44;  /* darker accent, used for links/highlights */
   --teal-tint:    #E1EBE6;  /* light accent for row hover */
   --brick:        #B5442E;  /* secondary accent (female / alert) */
   --brick-tint:   #F3E1DB;  /* light accent for active row */
   --amber:        #B8862F;
-  --header-outer: #1B5E73;  /* outer header bar (teal-blue) */
-  --header-bg:    #1F4D44;  /* inner header "chip" background */
-  --header-ink:   #F4F1E4;
-  --shadow:       0 1px 2px rgba(35,44,57,0.06), 0 6px 20px rgba(35,44,57,0.06);
+  --header-outer: #000000;  /* outer header bar — solid black */
+  --header-bg:    transparent; /* header "chip" background — none, per request */
+  --header-ink:   #FFFFFF;
+  --shadow:       0 1px 2px rgba(20,20,20,0.05), 0 4px 14px rgba(20,20,20,0.06);
   --radius:       10px;
+  --header-h:     62px;      /* used to size the body to exactly fill the rest of the viewport */
 }
 
 *{ box-sizing: border-box; }
-html, body{ margin:0; padding:0; background: var(--paper); color: var(--ink); font-family: 'Inter', -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
-body{
-  background-image: linear-gradient(var(--hairline-2) 1px, transparent 1px), linear-gradient(90deg, var(--hairline-2) 1px, transparent 1px);
-  background-size: 28px 28px; background-attachment: fixed; background-position: -1px -1px;
-}
+html, body{ height:100%; margin:0; padding:0; background: var(--paper); color: var(--ink); font-family: 'Inter', -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+body{ overflow:auto; } /* auto, not hidden: on very small screens content can still scroll instead of being clipped */
 button, select, input{ font-family: inherit; }
 
 /* =====================================================================
-   HEADER — a teal-blue outer bar with two darker rounded "chips"
-   floating inside it: one for the logo/title, one for the camp badge.
+   HEADER — solid black bar. "Chips" have no background of their own
+   (per request) — logo/title and the badge/date/help sit directly on
+   the black bar.
 ===================================================================== */
 .app-header{
   background: var(--header-outer); color: var(--header-ink);
   display:flex; align-items:center; justify-content:space-between;
-  padding: 12px 18px; gap:16px; flex-wrap:wrap;
+  padding: 10px 18px; gap:16px; flex-wrap:wrap;
+  height: var(--header-h); flex-shrink:0;
 }
 .header-chip{
-  background: var(--header-bg); border-radius: 12px; padding: 8px 16px;
+  background: var(--header-bg); border-radius: 12px; padding: 8px 4px;
   display:flex; align-items:center; gap:12px;
 }
 .app-header .logo{
-  width:38px; height:38px; border-radius:50%; background: var(--brick);
+  width:36px; height:36px; border-radius:50%; background: var(--brick);
   display:flex; align-items:center; justify-content:center; flex-shrink:0;
-  font-family:'Space Grotesk',sans-serif; font-weight:700; color:#fff; font-size:12px; text-align:center; line-height:1.05;
+  font-family:'Space Grotesk',sans-serif; font-weight:700; color:#fff; font-size:11px; text-align:center; line-height:1.05;
   border: 2px solid rgba(255,255,255,.4);
 }
-.app-header h1{ font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:19px; margin:0; letter-spacing:-0.01em; color:#fff; }
-.app-header .sub{ font-size:11.5px; color: rgba(244,241,228,.78); margin-top:2px; }
-.app-header .right{ display:flex; align-items:center; gap:16px; }
-.app-header .snap{ text-align:right; font-family:'IBM Plex Mono', monospace; font-size:11px; line-height:1.6; color: #fff; }
+.app-header h1{ font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:18px; margin:0; letter-spacing:-0.01em; color:#fff; }
+.app-header .sub{ font-size:11px; color: rgba(255,255,255,.68); margin-top:2px; }
+.app-header .right{ display:flex; align-items:center; gap:14px; }
+.app-header .snap{ text-align:right; font-family:'IBM Plex Mono', monospace; font-size:11px; line-height:1.5; color: #fff; }
 .app-header .snap b{ color:#fff; display:block; font-size:12.5px; }
 .badge-pill{
-  font-family:'IBM Plex Mono', monospace; font-size:11px; background: rgba(255,255,255,.14);
+  font-family:'IBM Plex Mono', monospace; font-size:11px; background: rgba(255,255,255,.12);
   border:1px solid rgba(255,255,255,.28); border-radius:20px; padding:6px 14px; color:#fff;
+}
+.help-btn{
+  font-family:'Space Grotesk', sans-serif; font-weight:600; font-size:12.5px; color:#fff;
+  background: rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.35); border-radius:8px;
+  padding:7px 14px; cursor:pointer; display:flex; align-items:center; gap:6px;
+}
+.help-btn:hover{ background: rgba(255,255,255,.2); }
+.help-btn .q{
+  width:16px; height:16px; border-radius:50%; border:1.4px solid #fff; font-size:10px;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
 }
 
 /* =====================================================================
-   PAGE LAYOUT — three columns: filters/info | map | KPIs+charts
-   Change the widths below (or the "grid-template-columns" line) if you
-   want a wider/narrower sidebar.
+   PAGE LAYOUT — fills the viewport below the header, PowerBI-style
+   single page: everything visible at once, no page-level scrolling on
+   a normal desktop screen. Individual panels (register, site info)
+   scroll internally if their own content runs long.
 ===================================================================== */
-.shell{ max-width: 1680px; margin:0 auto; padding: 16px 20px 40px; }
+.shell{
+  height: calc(100vh - var(--header-h));
+  display:flex; flex-direction:column; gap:10px;
+  padding: 10px 16px 12px; max-width: 1900px; margin:0 auto; width:100%;
+  min-height: 560px; /* below this, let the page scroll naturally rather than crushing panels */
+}
 .layout{
-  display:grid; grid-template-columns: 300px minmax(0,1fr) 300px; gap:14px; align-items:start;
+  flex: 1 1 auto; min-height: 300px;
+  display:grid; grid-template-columns: 290px minmax(0,1fr) 300px; gap:12px;
 }
 .panel{ background: var(--panel); border:1px solid var(--hairline); border-radius: var(--radius); box-shadow: var(--shadow); overflow:hidden; }
-.panel-head{ display:flex; justify-content:space-between; align-items:center; padding:9px 13px; border-bottom:1px solid var(--hairline); background: var(--panel-2); }
+.panel-head{ display:flex; justify-content:space-between; align-items:center; padding:9px 13px; border-bottom:1px solid var(--hairline); background: var(--panel-2); flex-shrink:0; }
 .panel-head h2{ font-family:'Space Grotesk', sans-serif; font-size:12.5px; font-weight:600; margin:0; text-transform:uppercase; letter-spacing:.04em; }
 .panel-head .hint{ font-size:10.5px; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace; }
 .panel-body{ padding: 13px; }
 
-/* ---- left column: filters, site info, register, readme ---- */
-.left-col{ display:flex; flex-direction:column; gap:14px; }
+/* ---- left column: filters + site info (readme moved to Help modal) ---- */
+.left-col{ display:flex; flex-direction:column; gap:10px; min-height:0; height:100%; }
 .filter-field{ margin-bottom:14px; }
 .filter-field:last-child{ margin-bottom:0; }
 .filter-field label{
@@ -99,7 +116,7 @@ button, select, input{ font-family: inherit; }
   width:100%; font-size:13px; padding:8px 10px; border-radius:6px; border:1px solid var(--hairline);
   background:#fff; color:var(--ink);
 }
-.filter-field select:disabled{ background:#EDE9DC; color:var(--ink-soft); }
+.filter-field select:disabled{ background:#F2F2F3; color:var(--ink-soft); }
 .filter-field select:focus{ outline:2px solid var(--teal); outline-offset:1px; }
 .btn-reset-sm{
   width:100%; font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:.04em; text-transform:uppercase;
@@ -107,47 +124,26 @@ button, select, input{ font-family: inherit; }
 }
 .btn-reset-sm:hover{ background: var(--teal-deep); }
 
+/* Site Info card: flexes to fill the rest of the left column's height,
+   and its text is sized for easy reading (not squeezed too small). */
+.site-card{ flex:1; min-height:0; display:flex; flex-direction:column; }
+.site-card .panel-body{ overflow:auto; }
 .site-card table{ width:100%; border-collapse:collapse; }
-.site-card td{ font-size:11.5px; padding:5px 0; border-bottom:1px dashed var(--hairline-2); vertical-align:top; }
-.site-card td.k{ color:var(--ink-soft); font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.03em; padding-right:8px; width:56%; }
-.site-card td.v{ font-family:'Space Grotesk',sans-serif; font-weight:600; text-align:right; color:var(--ink); }
+.site-card td{ font-size:13px; padding:9px 0; border-bottom:1px dashed var(--hairline-2); vertical-align:top; line-height:1.4; }
+.site-card td.k{ color:var(--ink-soft); font-family:'Inter',sans-serif; font-weight:500; font-size:12px; letter-spacing:.01em; padding-right:10px; width:56%; }
+.site-card td.v{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; text-align:right; color:var(--ink); }
 .site-card tr:last-child td{ border-bottom:none; }
 .site-card td.na{ color: var(--ink-soft); font-weight:400; }
 
-/* compact register table that lives in the sidebar */
-.register-panel .table-scroll{ overflow:auto; max-height:280px; }
-table.data{ width:100%; border-collapse:collapse; font-size:11.5px; }
-table.data thead th{
-  position:sticky; top:0; background: var(--panel-2); text-align:left; padding:6px 8px;
-  font-family:'IBM Plex Mono', monospace; font-size:9.5px; text-transform:uppercase; letter-spacing:.04em;
-  color: var(--ink-soft); border-bottom:1px solid var(--hairline); cursor:pointer; user-select:none; white-space:nowrap;
-}
-table.data thead th:hover{ color: var(--teal-deep); }
-table.data thead th.sorted::after{ content:" ▾"; font-size:8px; }
-table.data thead th.sorted.asc::after{ content:" ▴"; }
-table.data tbody td{ padding:5px 8px; border-bottom:1px solid var(--hairline-2); white-space:nowrap; }
-table.data tbody tr{ cursor:pointer; }
-table.data tbody tr:hover{ background: var(--teal-tint); }
-table.data tbody tr.active{ background: var(--brick-tint); }
-table.data td.num{ font-family:'IBM Plex Mono', monospace; text-align:right; }
-table.data td.ssid{ font-family:'IBM Plex Mono', monospace; color:var(--ink-soft); font-size:10.5px;}
-
-.readme p{ font-size:12px; line-height:1.55; color:var(--ink); margin:0 0 10px; }
-.readme h3{ font-family:'Space Grotesk',sans-serif; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; margin:12px 0 6px; color: var(--teal-deep); }
-.readme ul{ margin:0 0 8px; padding-left:16px; }
-.readme li{ font-size:11.5px; color:var(--ink-soft); margin-bottom:5px; line-height:1.5; }
-.readme a{ color: var(--teal-deep); }
-.readme .stat-hl{ color:var(--brick); font-weight:600; }
-
 /* ---- center column: just the map, with floating overlays ---- */
-.center-col{ display:flex; flex-direction:column; gap:14px; }
-.map-panel{ position:relative; }
-#map{ height: 760px; width:100%; background:#e8e2d0; }
+.center-col{ display:flex; flex-direction:column; gap:10px; min-height:0; height:100%; }
+.map-panel{ position:relative; flex:1; min-height:0; display:flex; flex-direction:column; }
+#map{ flex:1; min-height:0; width:100%; background:#EDEDED; }
 
 /* legend floats over the bottom-right corner of the map itself */
 .map-legend-float{
   position:absolute; right:12px; bottom:12px; z-index:500;
-  background: rgba(250,247,239,.95); border:1px solid var(--hairline); border-radius:8px;
+  background: rgba(255,255,255,.96); border:1px solid var(--hairline); border-radius:8px;
   padding:9px 11px; font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--ink-soft);
   box-shadow: var(--shadow); max-width:220px;
 }
@@ -158,7 +154,7 @@ table.data td.ssid{ font-family:'IBM Plex Mono', monospace; color:var(--ink-soft
 /* note strip floats along the bottom edge of the map, full width */
 .map-note-float{
   position:absolute; left:0; right:0; bottom:0; z-index:400;
-  background: linear-gradient(transparent, rgba(250,247,239,.92) 55%);
+  background: linear-gradient(transparent, rgba(255,255,255,.94) 55%);
   padding:26px 14px 8px; font-size:10.5px; color:var(--ink-soft); font-family:'IBM Plex Mono', monospace;
   pointer-events:none;
 }
@@ -166,7 +162,7 @@ table.data td.ssid{ font-family:'IBM Plex Mono', monospace; color:var(--ink-soft
 /* map labels drawn with divIcon markers */
 .map-label{
   font-family:'Space Grotesk', sans-serif; font-weight:600; font-size:11px; color:var(--ink);
-  text-shadow: 0 0 3px var(--panel), 0 0 3px var(--panel), 0 0 6px var(--panel);
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff;
   white-space:nowrap; pointer-events:none;
 }
 .map-label.block-label{ font-size:9.5px; font-weight:500; color: var(--teal-deep); }
@@ -177,27 +173,97 @@ table.data td.ssid{ font-family:'IBM Plex Mono', monospace; color:var(--ink-soft
 .popup-row b{ font-family:'IBM Plex Mono',monospace; }
 
 /* ---- right column: 4 single-stat KPI cards + 2 chart panels ---- */
-.right-col{ display:flex; flex-direction:column; gap:12px; }
-.kpi-card{ padding: 12px 14px; position:relative; overflow:hidden; }
+.right-col{ display:flex; flex-direction:column; gap:10px; min-height:0; height:100%; }
+.kpi-row-2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; flex-shrink:0; }
+.kpi-card{ padding: 11px 13px; position:relative; overflow:hidden; }
 .kpi-card::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background: var(--teal); }
 .kpi-card.brick::before{ background: var(--brick); }
-.kpi-card .label{ font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:5px; }
-.kpi-card .value{ font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:26px; color:var(--ink); line-height:1.05; }
-.kpi-card .value small{ font-family:'Inter',sans-serif; font-weight:500; font-size:11.5px; color:var(--ink-soft); margin-left:4px; }
+.kpi-card .label{ font-family:'IBM Plex Mono', monospace; font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:4px; }
+.kpi-card .value{ font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:22px; color:var(--ink); line-height:1.05; }
+.kpi-card .value small{ font-family:'Inter',sans-serif; font-weight:500; font-size:11px; color:var(--ink-soft); margin-left:4px; }
 .kpi-card .sub{ font-size:11px; color: var(--ink-soft); margin-top:3px; }
 
-.chart-panel .panel-body{ padding: 12px 14px; }
-.chart-panel canvas{ max-height:230px; }
+.chart-panel{ flex:1; min-height:0; display:flex; flex-direction:column; }
+.chart-panel .panel-body{ padding: 10px 12px; flex:1; min-height:0; position:relative; }
+.chart-panel canvas{ max-height:100%; }
+
+/* =====================================================================
+   REGISTER — "Population by Camp/Block", full width below the 3-column
+   row. Rows are laid out with CSS multi-columns so the whole list is
+   visible at a fixed height instead of one long scrolling list; if it's
+   ever too much content for the height given, it scrolls internally.
+===================================================================== */
+.register-panel{ flex-shrink:0; height: 456px; display:flex; flex-direction:column; }
+.register-panel .panel-body{ padding:0; flex:1; min-height:0; }
+.register-scroll{ height:100%; overflow:auto; padding: 0 14px 10px; }
+.register-head-row{
+  display:grid; position:sticky; top:0; background:var(--panel); z-index:2;
+  font-family:'IBM Plex Mono', monospace; font-size:9.5px; text-transform:uppercase; letter-spacing:.04em;
+  color: var(--ink-soft); border-bottom:1px solid var(--hairline); padding:8px 0 6px;
+}
+.register-head-row span{ cursor:pointer; user-select:none; }
+.register-head-row span:hover{ color:var(--teal-deep); }
+.register-head-row span.sorted::after{ content:" ▾"; font-size:8px; }
+.register-head-row span.sorted.asc::after{ content:" ▴"; }
+/* two real columns (not CSS `column-count`, which silently overflows
+   sideways when content doesn't fit its height) — rows are split into
+   two halves in app.js and rendered as two flex columns side by side.
+   If there's ever more content than the panel's height, this wrapper
+   just scrolls vertically like any normal list — no hidden overflow. */
+.register-columns{ display:flex; gap:26px; margin-top:4px; }
+.register-col{ flex:1; min-width:0; display:flex; flex-direction:column; }
+.register-row{
+  display:grid; font-size:11.5px; padding:3.5px 0; border-bottom:1px solid var(--hairline-2);
+  cursor:pointer;
+}
+.register-row:hover{ background: var(--teal-tint); }
+.register-row.active{ background: var(--brick-tint); }
+.register-row .num{ font-family:'IBM Plex Mono', monospace; text-align:right; }
+.register-row .ssid{ font-family:'IBM Plex Mono', monospace; color:var(--ink-soft); font-size:10.5px; }
+.register-row span, .register-head-row span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-right:4px; }
 
 .footer-note{
-  margin-top: 18px; padding-top:12px; border-top:1px solid var(--hairline-2);
-  font-family:'IBM Plex Mono', monospace; font-size:10.5px; color: var(--ink-soft);
+  flex-shrink:0; padding-top:8px; border-top:1px solid var(--hairline-2);
+  font-family:'IBM Plex Mono', monospace; font-size:10px; color: var(--ink-soft);
   display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;
 }
 
+/* =====================================================================
+   HELP MODAL — holds what used to be the "Introduction" panel. Opens
+   when the header's Help button is clicked; closes on the × button,
+   clicking the dark backdrop, or pressing Escape.
+===================================================================== */
+.modal-backdrop{
+  display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:2000;
+  align-items:center; justify-content:center; padding:24px;
+}
+.modal-backdrop.open{ display:flex; }
+.modal-box{
+  background:#fff; border-radius:12px; max-width:640px; width:100%; max-height:82vh;
+  display:flex; flex-direction:column; box-shadow:0 12px 40px rgba(0,0,0,.25);
+}
+.modal-head{ display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid var(--hairline); flex-shrink:0; }
+.modal-head h2{ font-family:'Space Grotesk',sans-serif; font-size:16px; margin:0; }
+.modal-close{
+  width:30px; height:30px; border-radius:50%; border:1px solid var(--hairline); background:#fff; cursor:pointer;
+  font-size:15px; color:var(--ink-soft); display:flex; align-items:center; justify-content:center;
+}
+.modal-close:hover{ background: var(--panel-2); }
+.modal-body{ padding:18px 20px 22px; overflow:auto; }
+.readme p{ font-size:13.5px; line-height:1.6; color:var(--ink); margin:0 0 12px; }
+.readme h3{ font-family:'Space Grotesk',sans-serif; font-size:12.5px; text-transform:uppercase; letter-spacing:.05em; margin:16px 0 8px; color: var(--teal-deep); }
+.readme ul{ margin:0 0 8px; padding-left:18px; }
+.readme li{ font-size:12.5px; color:var(--ink-soft); margin-bottom:6px; line-height:1.55; }
+.readme a{ color: var(--teal-deep); }
+.readme .stat-hl{ color:var(--brick); font-weight:600; }
+
 @media (max-width: 1180px){
+  html, body{ height:auto; }
+  .shell{ height:auto; min-height:0; }
   .layout{ grid-template-columns: 1fr; }
-  #map{ height: 480px; }
+  .left-col, .center-col, .right-col{ height:auto; }
+  #map{ height: 420px; }
+  .register-columns{ flex-direction:column; }
 }
 @media (max-width: 640px){
   .app-header h1{ font-size:16px; }
@@ -215,6 +281,7 @@ table.data td.ssid{ font-family:'IBM Plex Mono', monospace; color:var(--ink-soft
     </div>
   </div>
   <div class="right">
+    <button class="help-btn" id="helpBtn" type="button"><span class="q">?</span>Help</button>
     <div class="header-chip"><div class="badge-pill" id="filterBadge">All camps</div></div>
     <div class="snap"><b id="snapshotDate">30 June 2026</b>Population snapshot</div>
   </div>
@@ -223,7 +290,7 @@ table.data td.ssid{ font-family:'IBM Plex Mono', monospace; color:var(--ink-soft
 <div class="shell">
   <div class="layout">
 
-    <!-- LEFT: filters, site info, register table, readme -->
+    <!-- LEFT: filters + site info (Introduction moved into the Help modal) -->
     <div class="left-col">
       <div class="panel">
         <div class="panel-head"><h2>Select location</h2></div>
@@ -241,24 +308,8 @@ table.data td.ssid{ font-family:'IBM Plex Mono', monospace; color:var(--ink-soft
       </div>
 
       <div class="panel site-card">
-        <div class="panel-head"><h2 id="siteInfoTitle">Site info — All camps</h2></div>
+        <div class="panel-head"><h2 id="siteInfoTitle">All Camps Overview</h2></div>
         <div class="panel-body" id="siteInfoBody"></div>
-      </div>
-
-      <div class="panel register-panel">
-        <div class="panel-head"><h2 id="registerTitle">Block register</h2><span class="hint" id="registerCount"></span></div>
-        <div class="table-scroll">
-          <table class="data" id="dataTable">
-            <thead><tr id="tableHeadRow"></tr></thead>
-            <tbody id="tableBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head"><h2 id="readmeTitle">Introduction</h2></div>
-        <div class="panel-body readme" id="readmeBody"><!-- populated by CONFIG in app.js --></div>
-        <div class="panel-body readme" id="readme2Body" style="padding-top:0;"><!-- populated by CONFIG in app.js --></div>
       </div>
     </div>
 
@@ -277,7 +328,7 @@ table.data td.ssid{ font-family:'IBM Plex Mono', monospace; color:var(--ink-soft
 
     <!-- RIGHT: 4 KPI cards + pyramid chart + gender donut -->
     <div class="right-col">
-      <div id="kpiStack"></div>
+      <div class="kpi-row-2" id="kpiStack"></div>
 
       <div class="panel chart-panel">
         <div class="panel-head"><h2>Pyramid chart</h2></div>
@@ -292,13 +343,39 @@ table.data td.ssid{ font-family:'IBM Plex Mono', monospace; color:var(--ink-soft
 
   </div>
 
+  <!-- Population by Camp/Block — full width, two-column row layout -->
+  <div class="panel register-panel">
+    <div class="panel-head"><h2 id="registerTitle">Population by Camp/Block</h2><span class="hint" id="registerCount"></span></div>
+    <div class="panel-body">
+      <div class="register-scroll">
+        <div class="register-head-row" id="registerHeadRow"></div>
+        <div class="register-columns" id="registerColumns"></div>
+      </div>
+    </div>
+  </div>
+
   <div class="footer-note">
     <span id="footerLeft">181 blocks · 33 camps</span>
     <span>Built from rohingya_camp_boundary.json + rohingya_block_boundary.json + unhcr_population_data.csv</span>
   </div>
 </div>
 
-<div id="loadOverlay" style="position:fixed; inset:0; background:rgba(239,233,218,.97); z-index:9999; display:flex; align-items:center; justify-content:center; padding:24px;">
+<!-- Help modal: holds the content that used to live in the "Introduction"
+     sidebar panel. Opened by the header's Help button (see app.js). -->
+<div class="modal-backdrop" id="helpModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="modalTitle">Introduction</h2>
+      <button class="modal-close" id="modalCloseBtn" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="readme" id="readmeBody"><!-- populated by CONFIG in app.js --></div>
+      <div class="readme" id="readme2Body"><!-- populated by CONFIG in app.js --></div>
+    </div>
+  </div>
+</div>
+
+<div id="loadOverlay" style="position:fixed; inset:0; background:rgba(255,255,255,.97); z-index:9999; display:flex; align-items:center; justify-content:center; padding:24px;">
   <div id="loadBox" style="max-width:560px; background:var(--panel); border:1px solid var(--hairline); border-radius:10px; padding:22px 26px; box-shadow:var(--shadow); font-family:'Inter',sans-serif;">
     <div style="font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:16px; margin-bottom:8px;" id="loadTitle">Loading data…</div>
     <div style="font-size:13px; color:var(--ink-soft); line-height:1.55;" id="loadMsg">

@@ -50,8 +50,8 @@
       "--teal": "#2F6F63",
       "--teal-deep": "#1F4D44",
       "--brick": "#B5442E",
-      "--header-outer": "#1B5E73",  // outer header bar color
-      "--header-bg": "#1F4D44",     // header "chip" (logo/badge) color
+      "--header-outer": "#000000",  // outer header bar color (solid black)
+      "--header-bg": "transparent", // header "chip" background — none
     },
 
     // ---- Site info card (left sidebar) ----
@@ -125,9 +125,20 @@
     }
     target.innerHTML = html;
   }
-  document.getElementById("readmeTitle").textContent = CONFIG.introduction.title;
+  document.getElementById("modalTitle").textContent = CONFIG.introduction.title;
   renderReadme(document.getElementById("readmeBody"), CONFIG.introduction, false);
   renderReadme(document.getElementById("readme2Body"), CONFIG.about, true);
+
+  // ---- Help button: opens a modal containing what used to be the
+  // "Introduction" sidebar panel. Closes via the × button, clicking the
+  // dark backdrop, or pressing Escape.
+  const helpModal = document.getElementById("helpModal");
+  function openHelp() { helpModal.classList.add("open"); }
+  function closeHelp() { helpModal.classList.remove("open"); }
+  document.getElementById("helpBtn").addEventListener("click", openHelp);
+  document.getElementById("modalCloseBtn").addEventListener("click", closeHelp);
+  helpModal.addEventListener("click", (e) => { if (e.target === helpModal) closeHelp(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeHelp(); });
 
   /* =================================================================
      DATA LOADING — everything below is fetched live from the three
@@ -488,7 +499,7 @@
     const scopeKey = state.camp || "__ALL__";
     const site = siteInfoFor(scopeKey);
 
-    document.getElementById("siteInfoTitle").textContent = `Site info — ${state.camp || "All camps"}`;
+    document.getElementById("siteInfoTitle").textContent = state.camp ? `${state.camp} Overview` : "All Camps Overview";
 
     const areaValue = acresToConfiguredUnit(site.area_acres);
     const areaText = areaValue !== null ? areaValue.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "—";
@@ -703,11 +714,13 @@
   }
 
   /* ---------------------------------------------------------------
-     Register table — camp-level rollup when no camp selected,
-     block-level rows when a camp is selected.
+     Register — "Population by Camp/Block". Camp-level rollup when no
+     camp is selected, block-level rows when a camp is selected. Built
+     as CSS-grid "rows" (not a <table>) so the CSS multi-column trick
+     in .register-columns can flow rows into two columns.
   --------------------------------------------------------------- */
-  const tableHeadRow = document.getElementById("tableHeadRow");
-  const tableBody = document.getElementById("tableBody");
+  const registerHeadRow = document.getElementById("registerHeadRow");
+  const registerColumns = document.getElementById("registerColumns");
 
   const CAMP_COLS = [
     { key: "camp", label: "Camp" },
@@ -726,6 +739,10 @@
     { key: "female", label: "Female", num: true },
     { key: "male", label: "Male", num: true },
   ];
+  // column widths (as a CSS grid-template-columns value) for each mode —
+  // applied to both the header row and every data row so they line up.
+  const CAMP_GRID_TEMPLATE = "2.1fr 0.8fr 1fr 1.1fr 1fr 1fr";
+  const BLOCK_GRID_TEMPLATE = "1.3fr 1.3fr 1.6fr 1fr 1.1fr 1fr 1fr";
 
   function isCampMode() { return !state.camp; }
 
@@ -738,24 +755,25 @@
     return Object.values(byCamp);
   }
 
-  function renderTableHead() {
+  function renderRegisterHead() {
     const cols = isCampMode() ? CAMP_COLS : BLOCK_COLS;
-    tableHeadRow.innerHTML = cols
-      .map((c) => `<th data-key="${c.key}" class="${c.num ? "num" : ""} ${state.sortKey === c.key ? "sorted " + (state.sortDir === "asc" ? "asc" : "") : ""}">${c.label}</th>`)
+    registerHeadRow.style.gridTemplateColumns = isCampMode() ? CAMP_GRID_TEMPLATE : BLOCK_GRID_TEMPLATE;
+    registerHeadRow.innerHTML = cols
+      .map((c) => `<span data-key="${c.key}" class="${c.num ? "num" : ""} ${state.sortKey === c.key ? "sorted " + (state.sortDir === "asc" ? "asc" : "") : ""}">${c.label}</span>`)
       .join("");
-    tableHeadRow.querySelectorAll("th").forEach((th) => {
-      th.addEventListener("click", () => {
-        const key = th.dataset.key;
+    registerHeadRow.querySelectorAll("span").forEach((el) => {
+      el.addEventListener("click", () => {
+        const key = el.dataset.key;
         if (state.sortKey === key) state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
         else { state.sortKey = key; state.sortDir = "desc"; }
-        renderTable();
+        renderRegister();
       });
     });
   }
 
-  function renderTable() {
-    document.getElementById("registerTitle").textContent = isCampMode() ? "Camp register" : `Block register — ${state.camp}`;
-    renderTableHead();
+  function renderRegister() {
+    document.getElementById("registerTitle").textContent = "Population by Camp/Block";
+    renderRegisterHead();
 
     let rows = isCampMode() ? campRollupRows() : filteredRows();
     rows = rows.slice().sort((a, b) => {
@@ -767,35 +785,52 @@
       return 0;
     });
 
+    const template = isCampMode() ? CAMP_GRID_TEMPLATE : BLOCK_GRID_TEMPLATE;
+    // split into two halves (first half fills column 1 top-to-bottom, the
+    // rest goes in column 2) — done here in JS rather than with CSS
+    // `column-count`, which silently overflows sideways off-screen when
+    // there's more content than the panel's fixed height allows.
+    const half = Math.ceil(rows.length / 2);
+    const columns = [rows.slice(0, half), rows.slice(half)];
+
+    function rowHtml(r) {
+      if (isCampMode()) {
+        return `
+        <div class="register-row" data-camp="${r.camp}" style="grid-template-columns:${template}">
+          <span>${r.camp}</span>
+          <span class="num">${fmt(r.n_blocks)}</span>
+          <span class="num">${fmt(r.families)}</span>
+          <span class="num">${fmt(r.individuals)}</span>
+          <span class="num">${fmt(r.female)}</span>
+          <span class="num">${fmt(r.male)}</span>
+        </div>`;
+      }
+      return `
+        <div class="register-row ${r.block_ssid === state.activeSsid ? "active" : ""}" data-ssid="${r.block_ssid}" style="grid-template-columns:${template}">
+          <span>${r.camp}</span>
+          <span>${r.block}</span>
+          <span class="ssid">${r.block_ssid}</span>
+          <span class="num">${fmt(r.families)}</span>
+          <span class="num">${fmt(r.individuals)}</span>
+          <span class="num">${fmt(r.female)}</span>
+          <span class="num">${fmt(r.male)}</span>
+        </div>`;
+    }
+
+    registerColumns.innerHTML = columns
+      .map((colRows) => `<div class="register-col">${colRows.map(rowHtml).join("")}</div>`)
+      .join("");
+
     if (isCampMode()) {
-      tableBody.innerHTML = rows.map((r) => `
-        <tr data-camp="${r.camp}">
-          <td>${r.camp}</td>
-          <td class="num">${fmt(r.n_blocks)}</td>
-          <td class="num">${fmt(r.families)}</td>
-          <td class="num">${fmt(r.individuals)}</td>
-          <td class="num">${fmt(r.female)}</td>
-          <td class="num">${fmt(r.male)}</td>
-        </tr>`).join("");
-      tableBody.querySelectorAll("tr").forEach((tr) => tr.addEventListener("click", () => selectCamp(tr.dataset.camp)));
+      registerColumns.querySelectorAll(".register-row").forEach((el) => el.addEventListener("click", () => selectCamp(el.dataset.camp)));
     } else {
-      tableBody.innerHTML = rows.map((r) => `
-        <tr data-ssid="${r.block_ssid}" class="${r.block_ssid === state.activeSsid ? "active" : ""}">
-          <td>${r.camp}</td>
-          <td>${r.block}</td>
-          <td class="ssid">${r.block_ssid}</td>
-          <td class="num">${fmt(r.families)}</td>
-          <td class="num">${fmt(r.individuals)}</td>
-          <td class="num">${fmt(r.female)}</td>
-          <td class="num">${fmt(r.male)}</td>
-        </tr>`).join("");
-      tableBody.querySelectorAll("tr").forEach((tr) => tr.addEventListener("click", () => locateBlock(tr.dataset.ssid)));
+      registerColumns.querySelectorAll(".register-row").forEach((el) => el.addEventListener("click", () => locateBlock(el.dataset.ssid)));
     }
     document.getElementById("registerCount").textContent = `${rows.length} row${rows.length === 1 ? "" : "s"}`;
   }
 
   function highlightTableRow(ssid) {
-    tableBody.querySelectorAll("tr[data-ssid]").forEach((tr) => tr.classList.toggle("active", tr.dataset.ssid === ssid));
+    registerColumns.querySelectorAll(".register-row[data-ssid]").forEach((el) => el.classList.toggle("active", el.dataset.ssid === ssid));
   }
 
   /* ---------------------------------------------------------------
@@ -880,7 +915,7 @@
     renderKPICards();
     renderSiteInfo();
     renderCharts();
-    renderTable();
+    renderRegister();
     refreshMapStyles();
     rebuildLabels();
   }
